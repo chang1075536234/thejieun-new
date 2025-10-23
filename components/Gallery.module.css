@@ -1,0 +1,145 @@
+.section {
+  padding: 5rem 2rem;
+  max-width: 1200px;
+  margin: 0 auto;
+  background-color: #f1f1f1;
+}
+
+.galleryHeader {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 2rem;
+  max-width: 1200px;
+  margin: 0 auto 2rem auto;
+}
+
+.galleryHeader h2 {
+  text-align: center;
+  font-size: 3rem;
+  margin-bottom: 2rem;
+  color: #333;
+}
+
+.addBtn {
+  color: #181818;
+  border: none;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  font-size: 2rem;
+  max-width: 1200px;
+  margin: 0 0 1.5rem 15px;
+  cursor: pointer;
+  transition: background 0.3s;
+  position: static;
+}
+
+.addBtn:hover {
+  background: #DB6837;
+  color: #ffffff;
+}
+
+.galleryContainer {
+  position: relative;
+  overflow: visible;
+  padding: 0 80px;
+}
+
+.gallerySlider {
+  display: flex;
+  transition: transform 0.5s ease;
+}
+
+.galleryItem {
+  min-width: calc(33.333% - 1rem);
+  margin-right: 1.5rem;
+  height: 240px;
+  background: #ddd;
+  border-radius: 10px;
+  position: relative;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.galleryItem img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.galleryNav {
+  position: absolute;
+  top: 45%;
+  transform: translateY(-50%);
+  color: #aaaaaa;
+  border: none;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  font-size: 40pt;
+  cursor: pointer;
+  transition: color 0.3s;
+  z-index: 10;
+  background: transparent;
+}
+
+.galleryNav:hover {
+  color: #2c2c2c;
+}
+
+.galleryPrev {
+  left: 10px;
+}
+
+.galleryNext {
+  right: 10px;
+}
+
+@media (max-width: 1024px) {
+  .galleryContainer {
+    padding: 0 60px;
+  }
+}
+
+@media (max-width: 768px) {
+  .section {
+    padding: 3rem 1rem;
+  }
+
+  .galleryHeader h2 {
+    font-size: 2rem;
+  }
+
+  .galleryContainer {
+    padding: 0 40px;
+  }
+
+  .galleryItem {
+    min-width: calc(100% - 1rem);
+  }
+
+  .galleryNav {
+    width: 40px;
+    height: 40px;
+    font-size: 30pt;
+  }
+}
+
+@media (max-width: 480px) {
+  .galleryHeader h2 {
+    font-size: 1.5rem;
+  }
+
+  .galleryContainer {
+    padding: 0 30px;
+  }
+
+  .galleryNav {
+    width: 35px;
+    height: 35px;
+    font-size: 25pt;
+  }
+}
+

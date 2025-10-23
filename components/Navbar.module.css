@@ -1,0 +1,129 @@
+.navbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  background: rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(3px);
+  z-index: 1000;
+  padding: 1rem 2rem;
+}
+
+.navContainer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.logo {
+  color: white;
+  font-size: 1.8rem;
+  font-weight: bold;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.navMenu {
+  display: flex;
+  list-style: none;
+  gap: 3rem;
+  font-size: 16pt;
+  margin: 0;
+  margin-left: auto;
+}
+
+.navMenu a {
+  color: white;
+  text-decoration: none;
+  transition: color 0.3s;
+}
+
+.navMenu a:hover {
+  color: #DB6837;
+}
+
+.loginIcon {
+  color: white;
+  font-size: 16pt;
+  cursor: pointer;
+  transition: color 0.3s;
+  margin: 0 0 0 35pt;
+}
+
+.loginIcon:hover {
+  color: #DB6837;
+}
+
+.hamburger {
+  display: none;
+  flex-direction: column;
+  cursor: pointer;
+  gap: 4px;
+}
+
+.hamburger span {
+  width: 25px;
+  height: 3px;
+  background: white;
+  transition: 0.3s;
+}
+
+.hamburger.active span:nth-child(1) {
+  transform: rotate(45deg) translate(5px, 5px);
+}
+
+.hamburger.active span:nth-child(2) {
+  opacity: 0;
+}
+
+.hamburger.active span:nth-child(3) {
+  transform: rotate(-45deg) translate(7px, -6px);
+}
+
+@media (max-width: 1024px) {
+  .navMenu {
+    gap: 2rem;
+    font-size: 14pt;
+  }
+
+  .loginIcon {
+    margin-left: 20pt;
+  }
+}
+
+@media (max-width: 768px) {
+  .navbar {
+    padding: 1rem;
+  }
+
+  .hamburger {
+    display: flex;
+  }
+
+  .navMenu {
+    position: fixed;
+    top: 70px;
+    left: -100%;
+    width: 100%;
+    height: calc(100vh - 70px);
+    background: rgba(0, 0, 0, 0.95);
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 2rem;
+    padding-top: 3rem;
+    transition: left 0.3s ease;
+  }
+
+  .navMenu.active {
+    left: 0;
+  }
+
+  .loginIcon {
+    margin: 0;
+    font-size: 14pt;
+  }
+}
+
