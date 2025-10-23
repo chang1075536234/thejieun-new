@@ -12,6 +12,7 @@ export default function AdminGallery() {
   const [loading, setLoading] = useState(true)
   const [uploading, setUploading] = useState(false)
   const [user, setUser] = useState<any>(null)
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('list')
 
   useEffect(() => {
     checkUser()
@@ -147,26 +148,44 @@ export default function AdminGallery() {
       </div>
 
       <div className={styles.uploadSection}>
-        <label htmlFor="file-upload" className={styles.uploadBtn}>
-          {uploading ? '업로드 중...' : '+ 이미지 추가'}
-        </label>
-        <input
-          id="file-upload"
-          type="file"
-          accept="image/*"
-          onChange={handleFileUpload}
-          disabled={uploading}
-          style={{ display: 'none' }}
-        />
+        <div className={styles.uploadActions}>
+          <label htmlFor="file-upload" className={styles.uploadBtn}>
+            {uploading ? '업로드 중...' : '+ 이미지 추가'}
+          </label>
+          <input
+            id="file-upload"
+            type="file"
+            accept="image/*"
+            onChange={handleFileUpload}
+            disabled={uploading}
+            style={{ display: 'none' }}
+          />
+        </div>
+        <div className={styles.viewToggle}>
+          <button
+            className={`${styles.viewBtn} ${viewMode === 'grid' ? styles.active : ''}`}
+            onClick={() => setViewMode('grid')}
+            title="그리드 뷰"
+          >
+            ⊞
+          </button>
+          <button
+            className={`${styles.viewBtn} ${viewMode === 'list' ? styles.active : ''}`}
+            onClick={() => setViewMode('list')}
+            title="리스트 뷰"
+          >
+            ☰
+          </button>
+        </div>
       </div>
 
-      <div className={styles.gallery}>
+      <div className={`${styles.gallery} ${viewMode === 'list' ? styles.listView : styles.gridView}`}>
         {images.length === 0 ? (
           <div className={styles.empty}>
             <p>아직 업로드된 이미지가 없습니다.</p>
             <p>이미지를 추가해주세요.</p>
           </div>
-        ) : (
+        ) : viewMode === 'grid' ? (
           images.map((image) => (
             <div key={image.id} className={styles.imageCard}>
               <img src={image.image_url} alt={image.title} />
@@ -175,6 +194,36 @@ export default function AdminGallery() {
                 <button
                   onClick={() => handleDelete(image)}
                   className={styles.deleteBtn}
+                >
+                  🗑️ 삭제
+                </button>
+              </div>
+            </div>
+          ))
+        ) : (
+          images.map((image, index) => (
+            <div key={image.id} className={styles.listItem}>
+              <div className={styles.listItemNumber}>{index + 1}</div>
+              <div className={styles.listItemThumbnail}>
+                <img src={image.image_url} alt={image.title} />
+              </div>
+              <div className={styles.listItemInfo}>
+                <h3>{image.title}</h3>
+                <p className={styles.listItemDate}>
+                  업로드: {new Date(image.created_at).toLocaleDateString('ko-KR', {
+                    year: 'numeric',
+                    month: 'long',
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                  })}
+                </p>
+                <p className={styles.listItemOrder}>표시 순서: {image.display_order + 1}</p>
+              </div>
+              <div className={styles.listItemActions}>
+                <button
+                  onClick={() => handleDelete(image)}
+                  className={styles.listDeleteBtn}
                 >
                   🗑️ 삭제
                 </button>

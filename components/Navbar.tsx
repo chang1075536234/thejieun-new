@@ -1,12 +1,31 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import { supabase } from '@/lib/supabase/client'
 import styles from './Navbar.module.css'
 
 export default function Navbar() {
   const router = useRouter()
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const [isLoggedIn, setIsLoggedIn] = useState(false)
+
+  useEffect(() => {
+    // 로그인 상태 확인
+    checkUser()
+
+    // 인증 상태 변경 감지
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      setIsLoggedIn(!!session)
+    })
+
+    return () => subscription.unsubscribe()
+  }, [])
+
+  const checkUser = async () => {
+    const { data: { session } } = await supabase.auth.getSession()
+    setIsLoggedIn(!!session)
+  }
 
   const toggleMenu = () => {
     setIsMenuOpen(!isMenuOpen)
@@ -16,8 +35,13 @@ export default function Navbar() {
     setIsMenuOpen(false)
   }
 
-  const handleAdminClick = () => {
-    router.push('/admin')
+  const handleLogout = async () => {
+    const confirmed = confirm('로그아웃 하시겠습니까?')
+    if (confirmed) {
+      await supabase.auth.signOut()
+      alert('로그아웃되었습니다.')
+      router.push('/')
+    }
   }
 
   return (
@@ -54,9 +78,11 @@ export default function Navbar() {
           </li>
         </ul>
 
-        <div className={styles.loginIcon} onClick={handleAdminClick}>
-          Admin
-        </div>
+        {isLoggedIn && (
+          <div className={styles.loginIcon} onClick={handleLogout}>
+            Logout
+          </div>
+        )}
       </div>
     </nav>
   )

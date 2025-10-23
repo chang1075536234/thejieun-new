@@ -32,9 +32,15 @@ export default function AdminLogin() {
 
       if (data.user) {
         // 로그인 성공
+        console.log('✅ 로그인 성공:', data.user.email)
+        alert('로그인 성공! 갤러리 관리 페이지로 이동합니다.')
         router.push('/admin/gallery')
+      } else {
+        setError('로그인에 실패했습니다.')
+        setLoading(false)
       }
     } catch (err) {
+      console.error('로그인 에러:', err)
       setError('로그인 중 오류가 발생했습니다.')
       setLoading(false)
     }
