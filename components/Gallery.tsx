@@ -4,15 +4,31 @@ import { useState, useEffect } from 'react'
 import { supabase } from '@/lib/supabase/client'
 import { GalleryImage } from '@/types/database.types'
 import styles from './Gallery.module.css'
+import Image from 'next/image'
 
 export default function Gallery() {
   const [currentSlide, setCurrentSlide] = useState(0)
   const [images, setImages] = useState<GalleryImage[]>([])
   const [loading, setLoading] = useState(true)
+  const [isLoggedIn, setIsLoggedIn] = useState(false)
 
   useEffect(() => {
     fetchImages()
+    
+    checkUser()
+
+    // 인증 상태 변경 감지
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      setIsLoggedIn(!!session)
+    })
+
+    return () => subscription.unsubscribe()
   }, [])
+
+  const checkUser = async () => {
+    const { data: { user } } = await supabase.auth.getUser()
+    setIsLoggedIn(!!user)
+  }
 
   const fetchImages = async () => {
     try {
@@ -31,7 +47,9 @@ export default function Gallery() {
   }
 
   const nextImage = () => {
-    if (currentSlide < Math.max(0, images.length - 3)) {
+    // 3개씩 넘기기
+    const maxSlide = Math.ceil(images.length / 3) - 1
+    if (currentSlide < maxSlide) {
       setCurrentSlide(currentSlide + 1)
     }
   }
@@ -42,7 +60,13 @@ export default function Gallery() {
     }
   }
 
-  const translateX = images.length > 0 ? -currentSlide * (100 / 3) : 0
+  // 3개씩 완전히 이동
+  const translateX = -currentSlide * 100
+  
+  // 페이지 정보
+  const totalPages = Math.ceil(images.length / 3)
+  const hasNextPage = currentSlide < totalPages - 1
+  const hasPrevPage = currentSlide > 0
 
   if (loading) {
     return (
@@ -61,6 +85,9 @@ export default function Gallery() {
     <section id="gallery" className={styles.section}>
       <div className={styles.galleryHeader}>
         <h2>활동 갤러리</h2>
+        {isLoggedIn && (
+          <a href="/admin/gallery" className={styles.addBtn}>+</a>
+        )}
       </div>
 
       {images.length === 0 ? (
@@ -69,34 +96,45 @@ export default function Gallery() {
         </div>
       ) : (
         <div className={styles.galleryContainer}>
-          <button
-            className={styles.galleryNav + ' ' + styles.galleryPrev}
-            onClick={prevImage}
-            disabled={currentSlide === 0}
-            style={{ opacity: currentSlide === 0 ? 0.3 : 1 }}
-          >
-            ‹
-          </button>
-          <div
-            className={styles.gallerySlider}
-            style={{ transform: `translateX(${translateX}%)` }}
-          >
-            {images.map((image) => (
-              <div key={image.id} className={styles.galleryItem}>
-                <img src={image.image_url} alt={image.title} />
-              </div>
-            ))}
+          {/* 이전 버튼: 2페이지 이상일 때만 표시 */}
+          {hasPrevPage && (
+            <button
+              className={styles.galleryNav + ' ' + styles.galleryPrev}
+              onClick={prevImage}
+            >
+              ‹
+            </button>
+          )}
+          
+          <div className={styles.galleryWrapper}>
+            <div
+              className={styles.gallerySlider}
+              style={{ transform: `translateX(${translateX}%)` }}
+            >
+              {images.map((image) => (
+                <div key={image.id} className={styles.galleryItem}>
+                  <Image src={image.image_url} alt={image.title} width={300} height={300} priority />
+                </div>
+              ))}
+            </div>
           </div>
-          <button
-            className={styles.galleryNav + ' ' + styles.galleryNext}
-            onClick={nextImage}
-            disabled={currentSlide >= Math.max(0, images.length - 3)}
-            style={{
-              opacity: currentSlide >= Math.max(0, images.length - 3) ? 0.3 : 1,
-            }}
-          >
-            ›
-          </button>
+
+          {/* 다음 버튼: 더 많은 이미지가 있을 때만 표시 */}
+          {hasNextPage && (
+            <button
+              className={styles.galleryNav + ' ' + styles.galleryNext}
+              onClick={nextImage}
+            >
+              ›
+            </button>
+          )}
+        </div>
+      )}
+      
+      {/* 페이지 인디케이터 */}
+      {images.length > 3 && (
+        <div className={styles.pageIndicator}>
+          {currentSlide + 1} / {totalPages}
         </div>
       )}
     </section>

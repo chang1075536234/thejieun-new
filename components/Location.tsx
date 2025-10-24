@@ -1,6 +1,22 @@
+'use client'
+
 import styles from './Location.module.css'
 
 export default function Location() {
+  const copyAddress = () => {
+    const address = '서울 강남구 개포로24길 21 더지은복지회'
+    navigator.clipboard.writeText(address).then(() => {
+      alert('주소가 복사되었습니다.')
+    })
+  }
+
+  const copyPhone = () => {
+    const phone = '02-535-1866'
+    navigator.clipboard.writeText(phone).then(() => {
+      alert('연락처가 복사되었습니다.')
+    })
+  }
+
   return (
     <section id="location" className={styles.section}>
       <h2>오시는 길</h2>
@@ -16,10 +32,20 @@ export default function Location() {
         </div>
         <div className={styles.locationInfo}>
           <h3>주소</h3>
-          <p>(우 06308) 서울 강남구 개포로24길 21 더지은복지회</p>
+          <div className={styles.infoWithCopy}>
+            <p>(우 06308) 서울 강남구 개포로24길 21 더지은복지회</p>
+            <button className={styles.copyBtn} onClick={copyAddress} title="주소 복사">
+              📋
+            </button>
+          </div>
 
           <h3>연락처</h3>
-          <p>02-535-1866</p>
+          <div className={styles.infoWithCopy}>
+            <p>02-535-1866</p>
+            <button className={styles.copyBtn} onClick={copyPhone} title="연락처 복사">
+              📋
+            </button>
+          </div>
 
           <h3>운영시간</h3>
           <p>

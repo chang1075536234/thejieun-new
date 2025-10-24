@@ -76,6 +76,13 @@ export default function Navbar() {
               오시는길
             </a>
           </li>
+          <li>
+            {!isLoggedIn && (
+              <a href="/admin" onClick={closeMenu}>
+                로그인
+              </a>
+            )}
+          </li>
         </ul>
 
         {isLoggedIn && (
