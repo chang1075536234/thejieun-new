@@ -232,11 +232,32 @@
   border-radius: 10px;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
   transition: transform 0.3s, box-shadow 0.3s;
+  cursor: grab;
 }
 
 .listItem:hover {
   transform: translateY(-2px);
   box-shadow: 0 5px 20px rgba(0, 0, 0, 0.15);
+}
+
+.listItem.dragging {
+  opacity: 0.5;
+  transform: rotate(2deg);
+  cursor: grabbing;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+}
+
+.listItemDragHandle {
+  font-size: 1.5rem;
+  color: #999;
+  cursor: grab;
+  user-select: none;
+  padding: 0.5rem;
+  margin-left: -0.5rem;
+}
+
+.listItem:active .listItemDragHandle {
+  cursor: grabbing;
 }
 
 .listItemNumber {
@@ -345,6 +366,14 @@
   .listItem {
     flex-direction: column;
     text-align: center;
+  }
+
+  .listItemDragHandle {
+    width: 100%;
+    text-align: center;
+    margin: 0;
+    padding: 1rem;
+    font-size: 2rem;
   }
 
   .listItemNumber {

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { supabase } from '@/lib/supabase/client'
 import { GalleryImage } from '@/types/database.types'
 import styles from './gallery.module.css'
+import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd'
 
 export default function AdminGallery() {
   const router = useRouter()
@@ -15,18 +16,19 @@ export default function AdminGallery() {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('list')
 
   useEffect(() => {
+    const checkUser = async () => {
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) {
+        router.push('/admin')
+        return
+      }
+      setUser(user)
+    }
+
     checkUser()
     fetchImages()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-
-  const checkUser = async () => {
-    const { data: { user } } = await supabase.auth.getUser()
-    if (!user) {
-      router.push('/admin')
-      return
-    }
-    setUser(user)
-  }
 
   const fetchImages = async () => {
     try {
@@ -68,6 +70,11 @@ export default function AdminGallery() {
         .from('gallery')
         .getPublicUrl(filePath)
 
+      // 가장 큰 display_order 찾기
+      const maxOrder = images.length > 0 
+        ? Math.max(...images.map(img => img.display_order))
+        : -1
+
       // 데이터베이스에 저장
       const { error: dbError } = await supabase
         .from('gallery_images')
@@ -75,7 +82,7 @@ export default function AdminGallery() {
           title: file.name,
           image_url: publicUrl,
           storage_path: filePath,
-          display_order: images.length,
+          display_order: maxOrder + 1,
         })
 
       if (dbError) throw dbError
@@ -109,11 +116,82 @@ export default function AdminGallery() {
 
       if (dbError) throw dbError
 
+      // 삭제 후 남은 이미지들의 display_order 재정렬
+      await reorderImages()
+
       alert('이미지가 삭제되었습니다.')
       fetchImages()
     } catch (error: any) {
       console.error('Error deleting image:', error)
       alert(`삭제 실패: ${error.message}`)
+    }
+  }
+
+  // 이미지 순서 재정렬
+  const reorderImages = async () => {
+    try {
+      const { data: allImages, error: fetchError } = await supabase
+        .from('gallery_images')
+        .select('*')
+        .order('display_order', { ascending: true })
+
+      if (fetchError) throw fetchError
+
+      // 각 이미지의 display_order를 0부터 순차적으로 업데이트
+      for (let i = 0; i < allImages.length; i++) {
+        if (allImages[i].display_order !== i) {
+          await supabase
+            .from('gallery_images')
+            .update({ display_order: i })
+            .eq('id', allImages[i].id)
+        }
+      }
+    } catch (error) {
+      console.error('Error reordering images:', error)
+    }
+  }
+
+  // 드래그 앤 드롭 종료 핸들러
+  const handleDragEnd = async (result: DropResult) => {
+    if (!result.destination) return
+
+    const sourceIndex = result.source.index
+    const destinationIndex = result.destination.index
+
+    if (sourceIndex === destinationIndex) return
+
+    // 로컬 상태 업데이트
+    const newImages = Array.from(images)
+    const [movedImage] = newImages.splice(sourceIndex, 1)
+    newImages.splice(destinationIndex, 0, movedImage)
+
+    // 각 이미지의 display_order 속성도 업데이트
+    const updatedImages = newImages.map((image, index) => ({
+      ...image,
+      display_order: index
+    }))
+
+    // UI 즉시 업데이트
+    setImages(updatedImages)
+
+    // DB에 새로운 순서 저장
+    await updateDisplayOrders(updatedImages)
+  }
+
+  // DB에 display_order 업데이트
+  const updateDisplayOrders = async (orderedImages: GalleryImage[]) => {
+    try {
+      for (let i = 0; i < orderedImages.length; i++) {
+        await supabase
+          .from('gallery_images')
+          .update({ display_order: i })
+          .eq('id', orderedImages[i].id)
+      }
+    } catch (error) {
+      console.error('Error updating display orders:', error)
+      alert('순서 변경에 실패했습니다.')
+      // 실패 시 다시 가져오기
+      fetchImages()
     }
   }
 
@@ -179,14 +257,16 @@ export default function AdminGallery() {
         </div>
       </div>
 
-      <div className={`${styles.gallery} ${viewMode === 'list' ? styles.listView : styles.gridView}`}>
-        {images.length === 0 ? (
+      {images.length === 0 ? (
+        <div className={`${styles.gallery} ${viewMode === 'list' ? styles.listView : styles.gridView}`}>
           <div className={styles.empty}>
             <p>아직 업로드된 이미지가 없습니다.</p>
             <p>이미지를 추가해주세요.</p>
           </div>
-        ) : viewMode === 'grid' ? (
-          images.map((image) => (
+        </div>
+      ) : viewMode === 'grid' ? (
+        <div className={`${styles.gallery} ${styles.gridView}`}>
+          {images.map((image) => (
             <div key={image.id} className={styles.imageCard}>
               <img src={image.image_url} alt={image.title} />
               <div className={styles.imageOverlay}>
@@ -199,39 +279,66 @@ export default function AdminGallery() {
                 </button>
               </div>
             </div>
-          ))
-        ) : (
-          images.map((image, index) => (
-            <div key={image.id} className={styles.listItem}>
-              <div className={styles.listItemNumber}>{index + 1}</div>
-              <div className={styles.listItemThumbnail}>
-                <img src={image.image_url} alt={image.title} />
+          ))}
+        </div>
+      ) : (
+        <DragDropContext onDragEnd={handleDragEnd}>
+          <Droppable droppableId="gallery-list">
+            {(provided) => (
+              <div
+                className={`${styles.gallery} ${styles.listView}`}
+                {...provided.droppableProps}
+                ref={provided.innerRef}
+              >
+                {images.map((image, index) => (
+                  <Draggable
+                    key={image.id}
+                    draggableId={image.id.toString()}
+                    index={index}
+                  >
+                    {(provided, snapshot) => (
+                      <div
+                        ref={provided.innerRef}
+                        {...provided.draggableProps}
+                        {...provided.dragHandleProps}
+                        className={`${styles.listItem} ${snapshot.isDragging ? styles.dragging : ''}`}
+                      >
+                        <div className={styles.listItemDragHandle}>⋮⋮</div>
+                        <div className={styles.listItemNumber}>{index + 1}</div>
+                        <div className={styles.listItemThumbnail}>
+                          <img src={image.image_url} alt={image.title} />
+                        </div>
+                        <div className={styles.listItemInfo}>
+                          <h3>{image.title}</h3>
+                          <p className={styles.listItemDate}>
+                            업로드: {new Date(image.created_at).toLocaleDateString('ko-KR', {
+                              year: 'numeric',
+                              month: 'long',
+                              day: 'numeric',
+                              hour: '2-digit',
+                              minute: '2-digit'
+                            })}
+                          </p>
+                          <p className={styles.listItemOrder}>표시 순서: {image.display_order + 1}</p>
+                        </div>
+                        <div className={styles.listItemActions}>
+                          <button
+                            onClick={() => handleDelete(image)}
+                            className={styles.listDeleteBtn}
+                          >
+                            🗑️ 삭제
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </Draggable>
+                ))}
+                {provided.placeholder}
               </div>
-              <div className={styles.listItemInfo}>
-                <h3>{image.title}</h3>
-                <p className={styles.listItemDate}>
-                  업로드: {new Date(image.created_at).toLocaleDateString('ko-KR', {
-                    year: 'numeric',
-                    month: 'long',
-                    day: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit'
-                  })}
-                </p>
-                <p className={styles.listItemOrder}>표시 순서: {image.display_order + 1}</p>
-              </div>
-              <div className={styles.listItemActions}>
-                <button
-                  onClick={() => handleDelete(image)}
-                  className={styles.listDeleteBtn}
-                >
-                  🗑️ 삭제
-                </button>
-              </div>
-            </div>
-          ))
-        )}
-      </div>
+            )}
+          </Droppable>
+        </DragDropContext>
+      )}
     </div>
   )
 }
